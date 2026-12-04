@@ -27,7 +27,7 @@ export function createApp({dataDir = resolve('data'), distDir = resolve('dist'),
   }
   function json(res, status, body) { res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}); res.end(JSON.stringify(body)); }
   async function body(req) {
-    if (!(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) throw new AppError(415, 'Use application/json.');
+    if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) throw new AppError(415, 'Use application/json.');
     if (Number(req.headers['content-length']) > MAX_BODY) throw new AppError(413, 'Request is too large. Maximum size is 2 MB.');
     let bytes = 0; const chunks = [];
     for await (const chunk of req) { bytes += chunk.length; if (bytes > MAX_BODY) throw new AppError(413, 'Request is too large. Maximum size is 2 MB.'); chunks.push(chunk); }
