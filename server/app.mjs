@@ -2,11 +2,11 @@ import {createServer} from 'node:http';
 import {randomBytes} from 'node:crypto';
 import {existsSync, readFileSync, statSync} from 'node:fs';
 import {resolve, sep, extname} from 'node:path';
-import {AppError, emptyState, keys} from './domain.mjs';
+import {AppError, emptyState, keys, normalizeProfile} from './domain.mjs';
 import {WorkspaceStore} from './store.mjs';
 
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.woff2': 'font/woff2'};
-const MAX_BODY = 2 * 1024 * 1024;
+const MAX_BODY = 6 * 1024 * 1024;
 export function createApp({dataDir = resolve('data'), distDir = resolve('dist'), sampleFactory, now = () => new Date(), sessionTtlMs = 12 * 60 * 60 * 1000} = {}) {
   const databasePath = resolve(dataDir, 'crm.sqlite');
   let workspace = null;
@@ -28,9 +28,9 @@ export function createApp({dataDir = resolve('data'), distDir = resolve('dist'),
   function json(res, status, body) { res.writeHead(status, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}); res.end(JSON.stringify(body)); }
   async function body(req) {
     if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) throw new AppError(415, 'Use application/json.');
-    if (Number(req.headers['content-length']) > MAX_BODY) throw new AppError(413, 'Request is too large. Maximum size is 2 MB.');
+    if (Number(req.headers['content-length']) > MAX_BODY) throw new AppError(413, 'Request is too large. Maximum size is 6 MB.');
     let bytes = 0; const chunks = [];
-    for await (const chunk of req) { bytes += chunk.length; if (bytes > MAX_BODY) throw new AppError(413, 'Request is too large. Maximum size is 2 MB.'); chunks.push(chunk); }
+    for await (const chunk of req) { bytes += chunk.length; if (bytes > MAX_BODY) throw new AppError(413, 'Request is too large. Maximum size is 6 MB.'); chunks.push(chunk); }
     try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { throw new AppError(400, 'Request body is not valid JSON.'); }
   }
   const server = createServer(async (req, res) => {
@@ -41,7 +41,8 @@ export function createApp({dataDir = resolve('data'), distDir = resolve('dist'),
       const hosts = new Set([`127.0.0.1:${port}`, `localhost:${port}`, '127.0.0.1:4718', 'localhost:4718']);
       if (!hosts.has(req.headers.host)) throw new AppError(403, 'This app only accepts local requests.', 'FORBIDDEN');
       if (req.headers.origin && ![...hosts].map(host => `http://${host}`).includes(req.headers.origin)) throw new AppError(403, 'Cross-origin requests are not permitted.', 'FORBIDDEN');
-      if (req.headers['sec-fetch-site'] === 'cross-site') throw new AppError(403, 'Cross-site requests are not permitted.', 'FORBIDDEN');
+      const documentNavigation = req.method === 'GET' && req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document' && !req.url.startsWith('/api/');
+      if (req.headers['sec-fetch-site'] === 'cross-site' && !documentNavigation) throw new AppError(403, 'Cross-site requests are not permitted.', 'FORBIDDEN');
       const url = new URL(req.url, 'http://127.0.0.1');
       const {token, session} = sessionFor(req);
       if (url.pathname === '/api/session') {
@@ -60,6 +61,7 @@ export function createApp({dataDir = resolve('data'), distDir = resolve('dist'),
             if (!sampleFactory) throw new AppError(503, 'The sample business is unavailable.');
             store = new WorkspaceStore(); try { store.initialize(sampleFactory(clock())); } catch (error) { store.close(); throw error; }
           } else {
+            if (input.profile) normalizeProfile(input.profile);
             store = persistent();
             if (!store.exists()) { if (!input.profile) throw new AppError(400, 'Add a business profile to create your workspace.'); store.initialize(emptyState(input.profile)); }
             else if (input.profile) throw new AppError(409, 'A workspace already exists. Open it and edit Settings instead.', 'CONFLICT');

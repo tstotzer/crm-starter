@@ -162,7 +162,7 @@ test('HTTP guards reject non-local hosts, cross-site origins, wrong content type
   assert.equal((await request('/api/session', {headers: {'sec-fetch-site': 'cross-site'}})).status, 403);
   assert.equal((await request('/api/session', {method: 'POST', body: {mode: 'guest'}, headers: {'content-type': 'text/plain'}})).status, 415);
   assert.equal((await request('/api/session', {method: 'POST', body: {mode: 'guest'}, headers: {'content-type': 'application/jsonp'}})).status, 415);
-  assert.equal((await request('/api/session', {method: 'POST', body: {mode: 'guest', padding: 'x'.repeat(2 * 1024 * 1024)}})).status, 413);
+  assert.equal((await request('/api/session', {method: 'POST', body: {mode: 'guest', padding: 'x'.repeat(6 * 1024 * 1024)}})).status, 413);
   const ready = await request('/api/session'); assert.equal(ready.data.mode, 'none');
 });
 
