@@ -1,8 +1,25 @@
 {
-  "name": "crm-starter", "version": "0.1.0", "private": true, "type": "module",
+  "name": "crm-starter",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
   "description": "A simple local CRM starter with an isolated guest demo and a deals pipeline",
-  "engines": {"node": ">=24.0.0"},
-  "scripts": {"start": "node server/index.mjs", "dev": "vite --host 127.0.0.1", "build": "vite build", "test": "node --test test/*.test.mjs"},
-  "dependencies": {"lucide-react": "^0.468.0", "react": "^19.2.0", "react-dom": "^19.2.0"},
-  "devDependencies": {"@vitejs/plugin-react": "^5.0.0", "vite": "^7.1.0"}
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "start": "node server/index.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^7.1.0"
+  }
 }

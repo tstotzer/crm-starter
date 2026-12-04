@@ -83,8 +83,18 @@ export default function People({ state, act, openPerson }) {
         );
       if (raw.some((r) => !r.name?.trim()))
         throw new Error("Every contact row needs a name.");
-      if (raw.some(r => r.doNotContact !== undefined && !['', 'true', 'false'].includes(r.doNotContact.trim().toLowerCase())))
-        throw new Error('doNotContact must be true, false, or blank. No contacts were imported.');
+      if (
+        raw.some(
+          (r) =>
+            r.doNotContact !== undefined &&
+            !["", "true", "false"].includes(
+              r.doNotContact.trim().toLowerCase(),
+            ),
+        )
+      )
+        throw new Error(
+          "doNotContact must be true, false, or blank. No contacts were imported.",
+        );
       setImportRows(raw);
     } catch (err) {
       setLocalError(err.message);
@@ -342,7 +352,9 @@ export function ContactEditor({ contact, act, onClose, onSaved }) {
               ...(contact.id ? { id: contact.id } : {}),
             });
             onSaved(
-              contact.id ? next.contacts.find(c => c.id === contact.id) : next.contacts.at(-1),
+              contact.id
+                ? next.contacts.find((c) => c.id === contact.id)
+                : next.contacts.at(-1),
             );
           } catch {
           } finally {
@@ -796,12 +808,12 @@ function DraftEditor({ draft, person, act, guest, refresh }) {
     [saving, setSaving] = useState(false),
     [copied, setCopied] = useState(false),
     [copyError, setCopyError] = useState("");
-  const previous = useRef({subject:draft.subject,body:draft.body});
+  const previous = useRef({ subject: draft.subject, body: draft.body });
   useEffect(() => {
-    const prior=previous.current;
-    setSubject(value => value===prior.subject ? draft.subject : value);
-    setBody(value => value===prior.body ? draft.body : value);
-    previous.current={subject:draft.subject,body:draft.body};
+    const prior = previous.current;
+    setSubject((value) => (value === prior.subject ? draft.subject : value));
+    setBody((value) => (value === prior.body ? draft.body : value));
+    previous.current = { subject: draft.subject, body: draft.body };
     setCopied(false);
     setReview(false);
   }, [draft.subject, draft.body, draft.version]);
@@ -839,7 +851,14 @@ function DraftEditor({ draft, person, act, guest, refresh }) {
           onClick={async () => {
             setSaving(true);
             try {
-              await act("saveDraft", { id: draft.id, subject, body });
+              const next = await act("saveDraft", {
+                id: draft.id,
+                subject,
+                body,
+              });
+              const saved = next.drafts.find((item) => item.id === draft.id);
+              setSubject(saved.subject);
+              setBody(saved.body);
               setCopied(false);
             } catch {
             } finally {
@@ -865,14 +884,28 @@ function DraftEditor({ draft, person, act, guest, refresh }) {
             onClick={async () => {
               setSaving(true);
               try {
-                const latest=await refresh();
-                const currentDraft=latest.drafts.find(item=>item.id===draft.id);
-                const currentPerson=latest.contacts.find(item=>item.id===person.id);
-                if(!currentDraft || !currentPerson || currentPerson.doNotContact ||
-                  currentPerson.email!==person.email || currentDraft.status!=='approved' ||
-                  currentDraft.version!==draft.version || currentDraft.subject!==draft.subject || currentDraft.body!==draft.body ||
-                  currentDraft.approval?.recipient!==currentPerson.email || currentDraft.approval?.version!==currentDraft.version)
-                    throw new Error('This message or recipient changed. Review the latest version and approve it again before copying.');
+                const latest = await refresh();
+                const currentDraft = latest.drafts.find(
+                  (item) => item.id === draft.id,
+                );
+                const currentPerson = latest.contacts.find(
+                  (item) => item.id === person.id,
+                );
+                if (
+                  !currentDraft ||
+                  !currentPerson ||
+                  currentPerson.doNotContact ||
+                  currentPerson.email !== person.email ||
+                  currentDraft.status !== "approved" ||
+                  currentDraft.version !== draft.version ||
+                  currentDraft.subject !== draft.subject ||
+                  currentDraft.body !== draft.body ||
+                  currentDraft.approval?.recipient !== currentPerson.email ||
+                  currentDraft.approval?.version !== currentDraft.version
+                )
+                  throw new Error(
+                    "This message or recipient changed. Review the latest version and approve it again before copying.",
+                  );
                 await navigator.clipboard.writeText(
                   `Subject: ${currentDraft.subject}\n\n${currentDraft.body}`,
                 );
@@ -880,9 +913,13 @@ function DraftEditor({ draft, person, act, guest, refresh }) {
                 setCopyError("");
               } catch (error) {
                 setCopyError(
-                  error.name==='NotAllowedError' ? 'Clipboard access was blocked. Review the approved text above before copying it manually.' : error.message,
+                  error.name === "NotAllowedError"
+                    ? "Clipboard access was blocked. Review the approved text above before copying it manually."
+                    : error.message,
                 );
-              } finally {setSaving(false);}
+              } finally {
+                setSaving(false);
+              }
             }}
           >
             <Copy size={17} />

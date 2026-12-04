@@ -111,7 +111,9 @@ export default function Deals({
     try {
       await act("addInteraction", {
         ...interaction,
-        occurredAt: new Date(`${interaction.occurredAt}T12:00:00`).toISOString(),
+        occurredAt: new Date(
+          `${interaction.occurredAt}T12:00:00`,
+        ).toISOString(),
         dealId: selected.id,
         contactId: selected.contactId || "",
       });

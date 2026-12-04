@@ -42,7 +42,7 @@ Backups contain the workspace, including contacts and notes. Keep them private a
 
 ## Use this as a starter for your business
 
-If this repository is offered as a GitHub template, choose **Use this template → Create a new repository**. Otherwise download the source ZIP and initialize your own repository. Each business should have a separate copy and database. Keep your new repository private while your group evaluates it.
+This repository is a GitHub template: choose **Use this template → Create a new repository**. You need access to this private repository to use that button. You can also receive the source ZIP from its owner, extract it, and initialize your own repository. Each business should have a separate copy and database. Keep your new repository private while your group evaluates it.
 
 You can change the business profile through the app without editing source code. For code changes, see the [development guide](docs/development.md). Copies do not automatically receive fixes from this repository: record the version you started from and review future changes before applying them.
 
@@ -64,3 +64,5 @@ npm run build
 ```
 
 Tests use synthetic records and isolated storage. No paid service or live customer account is needed.
+
+See the [version 0.1 verification notes](docs/verification.md) for checks performed and their limits.

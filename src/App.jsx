@@ -239,7 +239,9 @@ export default function App() {
             ) : (
               <span className="saved">
                 <CheckCircle2 size={15} />
-                Saved on this device
+                {session.mode === "guest"
+                  ? "Temporary guest session"
+                  : "Saved on this device"}
               </span>
             )}
             <span className="user-avatar" title={state.profile.senderName}>
@@ -322,7 +324,11 @@ export default function App() {
             openDeal(id);
           }}
           guest={session.mode === "guest"}
-          refresh={async()=>{const latest=await request('/api/state');update(latest);return latest;}}
+          refresh={async () => {
+            const latest = await request("/api/state");
+            update(latest);
+            return latest;
+          }}
         />
       )}
     </div>
@@ -439,7 +445,14 @@ function Welcome({ session, enter, busy, error }) {
                   Set up my business
                 </button>
               )}
-              {session.workspaceExists && error && <button className="btn ghost full" onClick={()=>setSetup(true)}>Finish business setup</button>}
+              {session.workspaceExists && error && (
+                <button
+                  className="btn ghost full"
+                  onClick={() => setSetup(true)}
+                >
+                  Finish business setup
+                </button>
+              )}
             </>
           ) : (
             <form
@@ -778,11 +791,15 @@ function WorkspaceSettings({ state, act, guest, notify }) {
     [saving, setSaving] = useState(false),
     [restore, setRestore] = useState(null),
     [fileError, setFileError] = useState("");
-  const priorProfile=useRef(state.profile);
+  const priorProfile = useRef(state.profile);
   useEffect(() => {
-    const prior=priorProfile.current;
-    setForm(current=>JSON.stringify(current)===JSON.stringify(prior)?{...state.profile}:current);
-    priorProfile.current=state.profile;
+    const prior = priorProfile.current;
+    setForm((current) =>
+      JSON.stringify(current) === JSON.stringify(prior)
+        ? { ...state.profile }
+        : current,
+    );
+    priorProfile.current = state.profile;
   }, [state.profile]);
   async function load(e) {
     setFileError("");
@@ -797,9 +814,16 @@ function WorkspaceSettings({ state, act, guest, notify }) {
         data.format !== "crm-starter-backup" ||
         data.version !== 1 ||
         !data.state ||
-        typeof data.state.profile?.businessName !== 'string' ||
+        typeof data.state.profile?.businessName !== "string" ||
         !data.state.profile.businessName.trim() ||
-        !['contacts','deals','network','interactions','drafts','activity'].every(key=>Array.isArray(data.state[key]))
+        ![
+          "contacts",
+          "deals",
+          "network",
+          "interactions",
+          "drafts",
+          "activity",
+        ].every((key) => Array.isArray(data.state[key]))
       )
         throw new Error("Choose a CRM Starter v1 JSON backup.");
       setRestore(data);
@@ -855,7 +879,7 @@ function WorkspaceSettings({ state, act, guest, notify }) {
               <Field label="Currency">
                 <select
                   value={form.currency}
-                  disabled={state.deals.some(deal=>deal.value>0)}
+                  disabled={state.deals.some((deal) => deal.value > 0)}
                   onChange={(e) =>
                     setForm({ ...form, currency: e.target.value })
                   }
@@ -889,7 +913,9 @@ function WorkspaceSettings({ state, act, guest, notify }) {
               </div>
             </div>
             <p className="muted help-text">
-              Deal values use this currency. Currency is locked while valued deals exist, so amounts cannot be silently re-labeled. Profile edits clear message approvals.
+              Deal values use this currency. Currency is locked while valued
+              deals exist, so amounts cannot be silently re-labeled. Profile
+              edits clear message approvals.
             </p>
             <div className="form-actions">
               <button className="btn primary" disabled={saving}>
