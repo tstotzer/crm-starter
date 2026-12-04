@@ -117,6 +117,7 @@ function normalizeInteraction(value, now) {
 }
 function normalizeDraft(value, now) {
   keys(value, ['id', 'contactId', 'subject', 'body', 'version', 'status', 'approval', 'createdAt', 'updatedAt'], 'Draft');
+  if (typeof value.subject === 'string' && /[\r\n]/.test(value.subject)) fail('Subject must be a single line.');
   if (value.version !== undefined && (!Number.isSafeInteger(value.version) || value.version < 1)) fail('Draft version is invalid.');
   let approval = null;
   if (value.approval) { keys(value.approval, ['version', 'recipient', 'approvedAt'], 'Approval'); approval = {version: value.approval.version, recipient: email(value.approval.recipient), approvedAt: timestamp(value.approval.approvedAt, 'Approval timestamp', now)}; }
@@ -141,8 +142,7 @@ function validateRefs(state) {
   for (const interaction of state.interactions) {
     if (interaction.contactId) lookup(state, 'contacts', interaction.contactId);
     if (interaction.dealId) {
-      const deal = lookup(state, 'deals', interaction.dealId);
-      if (deal.contactId && interaction.contactId && deal.contactId !== interaction.contactId) fail('Interaction person does not match the deal contact.');
+      lookup(state, 'deals', interaction.dealId);
     }
   }
   for (const draft of state.drafts) {
@@ -216,6 +216,10 @@ export function applyAction(previousState, type, payload, now = new Date().toISO
       const fields = {...payload};
       if (fields.dealId && !fields.contactId) fields.contactId = lookup(state, 'deals', fields.dealId).contactId;
       const item = normalizeInteraction(fields, now);
+      if (item.dealId && item.contactId) {
+        const deal = lookup(state, 'deals', item.dealId);
+        if (deal.contactId && deal.contactId !== item.contactId) fail('Interaction person does not match the current deal contact.');
+      }
       state.interactions.push(item); summary = `Recorded ${item.type.toLowerCase()}: ${item.summary.slice(0, 160)}`; break;
     }
     case 'createDraft': {

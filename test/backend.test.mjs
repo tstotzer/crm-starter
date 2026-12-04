@@ -90,6 +90,41 @@ test('approvals bind exact draft version and recipient; edits, suppression and p
   assert.throws(() => run(store, 'saveDraft', {id: draftId, status: 'approved'}), /unsupported field/);
 });
 
+test('reassigning a deal preserves historical interaction people and stage history', t => {
+  const store = localStore(t);
+  let state = run(store, 'saveContact', {name: 'New Deal Owner', email: 'owner@example.test'});
+  const otherId = state.contacts.find(item => item.id !== 'person-a').id;
+  state = run(store, 'saveDeal', {title: 'Reassigned project', contactId: 'person-a'});
+  const dealId = state.deals[0].id;
+  state = run(store, 'addInteraction', {dealId, type: 'Meeting', summary: 'Historical discussion with the original contact.'});
+  const originalInteraction = structuredClone(state.interactions[0]);
+  const originalHistory = structuredClone(state.deals[0].history);
+  state = run(store, 'saveDeal', {id: dealId, contactId: otherId});
+  assert.equal(state.deals[0].contactId, otherId);
+  assert.deepEqual(state.interactions[0], originalInteraction);
+  assert.deepEqual(state.deals[0].history, originalHistory);
+  state = run(store, 'addInteraction', {dealId, type: 'Call', summary: 'New discussion with the current contact.'});
+  assert.equal(state.interactions[1].contactId, otherId);
+  const revision = state.revision;
+  assert.throws(() => run(store, 'addInteraction', {dealId, contactId: 'person-a', type: 'Meeting', summary: 'Accidental mismatched person'}), /current deal contact/);
+  assert.equal(store.read().revision, revision);
+  state = run(store, 'restore', {state});
+  assert.equal(state.interactions[0].contactId, 'person-a');
+  assert.equal(state.interactions[1].contactId, otherId);
+});
+
+test('draft subjects reject CR and LF atomically instead of accepting extra header-like lines', t => {
+  const store = localStore(t);
+  let state = run(store, 'createDraft', {contactId: 'person-a'});
+  const draftId = state.drafts[0].id;
+  state = run(store, 'approveDraft', {id: draftId});
+  const baseline = structuredClone(state);
+  for (const subject of ['Hello\nSecond line', 'Hello\rBcc: someone@example.test', 'Hello\r\nSecond line', '\nLeading line break']) {
+    assert.throws(() => run(store, 'saveDraft', {id: draftId, subject}), /single line/);
+    assert.deepEqual(store.read(), baseline);
+  }
+});
+
 test('network promotion deduplicates by identity and is idempotent', t => {
   const store = localStore(t);
   let state = run(store, 'saveNetwork', {name: 'Jordan from school', category: 'School', affiliation: 'Fictional Academy', email: 'JORDAN@customer.example'});
