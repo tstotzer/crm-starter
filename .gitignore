@@ -1,0 +1,17 @@
+node_modules/
+dist/
+data/
+backups/
+exports/
+private/
+tmp/
+coverage/
+.env
+.env.*
+*.sqlite
+*.sqlite-*
+*.db
+*.pem
+*.key
+*.log
+.DS_Store
